@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorteo Goberna</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #020305;
+      --panel: #0a0b0f;
+      --border: rgba(255,255,255,0.08);
+      --text: #eef3ff;
+      --muted: #9fa8ba;
+      --accent-a: #f6c344;
+      --accent-b: #2b8cff;
+      --accent-c: #ffe07a;
+      --shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 25% 20%, rgba(43,140,255,0.12), transparent 35%),
+                  radial-gradient(circle at 75% 0%, rgba(246,195,68,0.12), transparent 30%),
+                  radial-gradient(circle at 70% 70%, rgba(43,140,255,0.08), transparent 30%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      padding: 40px 28px 60px;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 140px 140px;
+      opacity: 0.25;
+      pointer-events: none;
+      mask-image: radial-gradient(circle at 50% 40%, rgba(0,0,0,0.9), transparent 65%);
+    }
+
+    .orb {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.2;
+      pointer-events: none;
+      animation: drift 18s ease-in-out infinite alternate,
+                 sway 28s ease-in-out infinite alternate;
+      animation-play-state: running;
+      will-change: transform;
+    }
+    .orb.one {
+      top: -80px;
+      right: -140px;
+      background: #2b8cff;
+      animation-duration: 18s, 28s;
+    }
+    .orb.two {
+      bottom: -140px;
+      left: -140px;
+      background: #f6c344;
+      animation-delay: 1.6s, 3s;
+      animation-duration: 22s, 32s;
+    }
+    .orb.three {
+      top: 38%;
+      left: 48%;
+      background: #2b8cff;
+      animation-delay: 3.2s, 5s;
+      animation-duration: 20s, 30s;
+      opacity: 0.18;
+    }
+
+    @keyframes drift {
+      0% { transform: translate3d(-50px, -40px, 0) scale(1); }
+      100% { transform: translate3d(160px, 140px, 0) scale(1.08); }
+    }
+
+    @keyframes sway {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-80px, 60px, 0) scale(0.97); }
+      100% { transform: translate3d(90px, -70px, 0) scale(1.05); }
+    }
+
+    /* Solo movimiento suave; sin cambios de brillo */
+
+    .logo {
+      position: fixed;
+      top: 22px;
+      left: 22px;
+      width: 140px;
+      height: auto;
+      padding: 10px 12px;
+      background: rgba(12,17,29,0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+      z-index: 3;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 20px auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      padding-left: 0;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: #f7fbff;
+      text-shadow: 0 10px 40px rgba(0,0,0,0.55);
+    }
+
+    .subtitle {
+      margin: 6px auto 0;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+      align-items: center;
+      text-align: center;
+    }
+
+    .card {
+      background: linear-gradient(145deg, rgba(12,14,19,0.94), rgba(6,7,12,0.9));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(43,140,255,0.1), transparent 40%),
+                  radial-gradient(circle at 80% 20%, rgba(246,195,68,0.08), transparent 40%);
+      pointer-events: none;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+
+    .upload {
+      border: 1px dashed rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 16px;
+      background: rgba(255,255,255,0.02);
+      display: grid;
+      gap: 12px;
+      position: relative;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: linear-gradient(120deg, rgba(246,195,68,0.25), rgba(43,140,255,0.3));
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #e8f8ff;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      width: fit-content;
+    }
+
+    .file-label:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(57,198,255,0.25);
+    }
+
+    input[type="file"] { display: none; }
+
+    .file-meta {
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .badge {
+      display: none;
+    }
+
+    .names-preview { display: none; }
+
+    .raffle-card {
+      display: grid;
+      gap: 14px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .status .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 18px rgba(43,140,255,0.6);
+    }
+
+    .status[data-tone="warn"] .dot { background: #f6c344; box-shadow: 0 0 16px rgba(246,195,68,0.65); }
+    .status[data-tone="success"] .dot { background: #2b8cff; box-shadow: 0 0 16px rgba(43,140,255,0.6); }
+    .status[data-tone="info"] .dot { background: #b1c5ff; box-shadow: 0 0 16px rgba(177,197,255,0.4); }
+
+    .winner-area {
+      padding: 18px;
+      border-radius: 16px;
+      background: linear-gradient(120deg, rgba(43,140,255,0.18), rgba(246,195,68,0.16));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .winner-area::before {
+      content: "★";
+      position: absolute;
+      font-size: 120px;
+      color: rgba(255,255,255,0.04);
+      right: -14px;
+      top: -40px;
+      transform: rotate(-12deg);
+    }
+
+    .winner-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+    }
+
+    .winner-display {
+      margin: 8px 0 0;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #fefefe;
+      text-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+    }
+
+    .winner-display.flash {
+      animation: flash 0.25s ease;
+    }
+
+    .winner-display.pop {
+      animation: pop 0.6s ease;
+    }
+
+    @keyframes flash {
+      0% { opacity: 0.2; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    button {
+      background: linear-gradient(120deg, var(--accent-b), var(--accent-a), var(--accent-c));
+      color: #05060a;
+      border: none;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 14px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 12px 30px rgba(43,140,255,0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 16px 40px rgba(246,195,68,0.35);
+      filter: brightness(1.05);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.8;
+      filter: grayscale(0.2);
+      box-shadow: none;
+    }
+
+    /* Boton principal custom */
+    .button {
+      --white: #fefefe;
+      --blue-100: #d7e8ff;
+      --blue-200: #a9ccff;
+      --blue-300: #6eaeff;
+      --blue-400: #2b8cff;
+      --blue-500: #1e5fa8;
+      --yellow: #f6c344;
+      --radius: 18px;
+      border-radius: var(--radius);
+      outline: none;
+      cursor: pointer;
+      font-size: 20px;
+      font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+      background: transparent;
+      letter-spacing: 0.06em;
+      border: 0;
+      position: relative;
+      width: 240px;
+      height: 88px;
+      transform: none;
+      padding: 0;
+      color: var(--white);
+      text-transform: uppercase;
+      box-shadow: none;
+    }
+
+    .button .bg {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      filter: blur(1px);
+    }
+    .button .bg::before,
+    .button .bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: calc(var(--radius) * 1.05);
+      background: var(--blue-500);
+    }
+    .button .bg::before {
+      filter: blur(5px);
+      transition: all 0.3s ease;
+      box-shadow:
+        -7px 6px 0 0 rgba(31, 95, 168, 0.35),
+        -14px 12px 0 0 rgba(31, 95, 168, 0.24),
+        -21px 18px 4px 0 rgba(31, 95, 168, 0.18),
+        -28px 24px 8px 0 rgba(31, 95, 168, 0.12),
+        -35px 30px 12px 0 rgba(31, 95, 168, 0.08);
+    }
+
+    .button .wrap {
+      border-radius: inherit;
+      overflow: hidden;
+      height: 100%;
+      transform: translate(6px, -6px);
+      padding: 3px;
+      background: linear-gradient(to bottom right, var(--yellow), var(--blue-400));
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .button .outline {
+      position: absolute;
+      overflow: hidden;
+      inset: 0;
+      opacity: 0;
+      outline: none;
+      border-radius: inherit;
+      transition: all 0.4s ease;
+    }
+    .button .outline::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      width: 120px;
+      height: 300px;
+      margin: auto;
+      background: linear-gradient(to right, transparent 0%, white 50%, transparent 100%);
+      animation: spin 3s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .button .content {
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 1;
+      position: relative;
+      height: 100%;
+      width: 100%;
+      border-radius: calc(var(--radius) * 0.85);
+      font-weight: 800;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, rgba(246,195,68,0.65), rgba(43,140,255,0.85));
+      box-shadow:
+        inset -2px 12px 11px -5px rgba(255, 255, 255, 0.24),
+        inset 1px -3px 11px 0px rgb(0 0 0 / 35%);
+      color: var(--white);
+    }
+    .button .content::before {
+      content: "";
+      inset: 0;
+      position: absolute;
+      z-index: 10;
+      width: 80%;
+      top: 45%;
+      bottom: 35%;
+      opacity: 0.6;
+      margin: auto;
+      background: linear-gradient(to bottom, transparent, rgba(246,195,68,0.45));
+      filter: brightness(1.3) blur(5px);
+    }
+
+    .button .label {
+      display: none;
+      position: relative;
+      z-index: 12;
+    }
+    .button[data-phase="ready"] .label-ready { display: inline-flex; }
+    .button[data-phase="mixing"] .label-mixing { display: inline-flex; }
+    .button[data-phase="done"] .label-done { display: inline-flex; }
+
+    .button .icon {
+      animation: resetArrow 0.8s cubic-bezier(0.7, -0.5, 0.3, 1.2) forwards;
+      z-index: 12;
+    }
+    .button .icon div,
+    .button .icon div::before,
+    .button .icon div::after {
+      height: 3px;
+      border-radius: 1px;
+      background-color: var(--white);
+    }
+    .button .icon div::before,
+    .button .icon div::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      transform-origin: center right;
+      width: 14px;
+      border-radius: 15px;
+      transition: all 0.3s ease;
+    }
+    .button .icon div {
+      position: relative;
+      width: 24px;
+      box-shadow: -2px 2px 5px rgba(31, 95, 168, 0.6);
+      transform: scale(0.9);
+      background: linear-gradient(to bottom, var(--white), var(--blue-100));
+      animation: swingArrow 1s ease-in-out infinite;
+      animation-play-state: paused;
+    }
+    .button .icon div::before {
+      transform: rotate(44deg);
+      top: 1px;
+      box-shadow: 1px -2px 3px -1px rgba(31, 95, 168, 0.4);
+      animation: rotateArrowLine 1s linear infinite;
+      animation-play-state: paused;
+    }
+    .button .icon div::after {
+      bottom: 1px;
+      transform: rotate(316deg);
+      box-shadow: -2px 2px 3px 0 rgba(31, 95, 168, 0.5);
+      background: linear-gradient(200deg, var(--white), var(--blue-200));
+      animation: rotateArrowLine2 1s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .button .path {
+      position: absolute;
+      z-index: 12;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      stroke-dasharray: 150 480;
+      stroke-dashoffset: 150;
+      pointer-events: none;
+      stroke: var(--blue-300);
+    }
+
+    .button .splash {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      stroke-dasharray: 60 60;
+      stroke-dashoffset: 60;
+      transform: translate(-17%, -31%);
+      stroke: var(--yellow);
+    }
+
+    .button:hover .wrap { transform: translate(8px, -8px); }
+    .button:hover .outline { opacity: 1; }
+    .button:hover .outline::before,
+    .button:hover .icon div::before,
+    .button:hover .icon div::after,
+    .button:hover .icon div {
+      animation-play-state: running;
+    }
+
+    .button:active .bg::before {
+      filter: blur(5px);
+      opacity: 0.7;
+    }
+    .button:active .content {
+      box-shadow:
+        inset -1px 12px 8px -5px rgba(19, 65, 117, 0.5),
+        inset 0px -3px 8px 0px rgba(246,195,68,0.55);
+    }
+    .button:active .wrap {
+      transform: translate(3px, -3px);
+    }
+    .button:active .splash {
+      animation: splash 0.8s cubic-bezier(0.3, 0, 0, 1) forwards 0.05s;
+    }
+
+    .button:focus .path {
+      animation: path 1.6s ease forwards 0.2s;
+    }
+
+    .button:focus .icon {
+      animation: arrow 1s cubic-bezier(0.7, -0.5, 0.3, 1.5) forwards;
+    }
+
+    .button:disabled {
+      opacity: 0.7;
+      filter: grayscale(0.3);
+      cursor: not-allowed;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes arrow {
+      0% { opacity: 1; }
+      50% { transform: translateX(60px); opacity: 0; }
+      51% { transform: translateX(-200px); opacity: 0; }
+      100% { transform: translateX(-128px); opacity: 1; }
+    }
+
+    @keyframes swingArrow {
+      50% { transform: translateX(5px) scale(0.9); }
+    }
+
+    @keyframes rotateArrowLine {
+      50% { transform: rotate(30deg); }
+      80% { transform: rotate(55deg); }
+    }
+
+    @keyframes rotateArrowLine2 {
+      50% { transform: rotate(330deg); }
+      80% { transform: rotate(300deg); }
+    }
+
+    @keyframes resetArrow {
+      0% { transform: translateX(-128px); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes path {
+      from { stroke: var(--white); }
+      to { stroke-dashoffset: -480; stroke: var(--blue-200); }
+    }
+
+    @keyframes splash {
+      to { stroke-dasharray: 2 60; stroke-dashoffset: -60; }
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0 22px;
+      text-align: center;
+    }
+
+    .action-area .note {
+      text-align: center;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      justify-content: center;
+      text-align: center;
+      max-width: 720px;
+      width: 100%;
+    }
+
+    .confetto {
+      position: absolute;
+      width: 10px;
+      height: 16px;
+      background: #fff;
+      opacity: 0.9;
+      transform: rotate(10deg);
+      animation: fall 3.2s linear forwards;
+      border-radius: 3px;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10vh) rotate(0deg); }
+      100% { transform: translateY(110vh) rotate(340deg); }
+    }
+
+    .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .fullscreen-raffle {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+      color: #fefefe;
+      background: radial-gradient(circle at 30% 30%, rgba(43,140,255,0.08), transparent 32%),
+                  radial-gradient(circle at 70% 60%, rgba(246,195,68,0.12), transparent 30%);
+      z-index: 5;
+      pointer-events: auto;
+      text-align: center;
+      padding: 120px 24px 160px;
+    }
+
+    .full-name {
+      font-size: clamp(42px, 7vw, 82px);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-shadow: 0 8px 18px rgba(0,0,0,0.35);
+      animation: flash 0.4s ease;
+      text-align: center;
+      max-width: 92vw;
+      line-height: 1.1;
+      position: relative;
+      overflow: hidden;
+      color: #fefefe;
+    }
+
+    .full-name.flash-win {
+      animation: flash 0.4s ease;
+    }
+
+    .full-name.flash-win::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,0) 42%,
+        rgba(255,255,255,0.9) 50%,
+        rgba(246,195,68,0.8) 55%,
+        rgba(255,255,255,0) 68%,
+        rgba(255,255,255,0) 100%);
+      background-size: 200% 100%;
+      background-position: -140% 0;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      animation: sweep 1.35s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes sweep {
+      from { background-position: -140% 0; }
+      to { background-position: 120% 0; }
+    }
+
+
+    .full-label {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.7);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .full-actions {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+    }
+
+    .back-button {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: linear-gradient(135deg, rgba(43,140,255,0.9), rgba(246,195,68,0.8));
+      color: #0b0f18;
+      font-weight: 900;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .back-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+      filter: brightness(1.05);
+    }
+
+    .back-button:active {
+      transform: translateY(0);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    }
+
+    body.running header,
+    body.running main,
+    body.running .logo {
+      opacity: 0;
+      pointer-events: none;
+      filter: blur(4px);
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    body.running .fullscreen-raffle {
+      display: flex;
+    }
+
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+      header { padding-left: 0; margin-left: 0; }
+      .logo { position: absolute; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 20px 16px 60px; }
+      .logo { width: 120px; }
+      .winner-display { font-size: 32px; }
+      .names-preview { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+      .fullscreen-raffle { padding: 90px 16px 140px; }
+      .full-actions { bottom: 18px; right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-overlay"></div>
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+  <div class="orb three"></div>
+
+  <img class="logo" src="logoGoberna.png" alt="Logo Goberna">
+
+  <header>
+    <div>
+      <p class="eyebrow">Sorteo interactivo</p>
+      <h1>Sorteo Goberna</h1>
+      <p class="subtitle">Sube un Excel con nombres, mezcla en vivo y elige un ganador con animacion dinamica. Todo sucede en tu navegador, sin enviar datos.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <p class="section-title">Carga de participantes</p>
+      <div class="upload">
+        <label class="file-label" for="fileInput">
+          <span>📂</span> Seleccionar Excel
+        </label>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+        <div class="file-meta">
+          <span id="fileName">Ningun archivo seleccionado</span>
+        </div>
+        <p class="hint">Usa la primera hoja del archivo. Las celdas con texto o numeros se tomaran como nombres.</p>
+      </div>
+      <div class="names-preview" id="namesPreview">
+        <div class="name-chip">Los nombres apareceran aqui</div>
+      </div>
+    </section>
+
+    <div class="action-area">
+      <div class="cta-row">
+        <button id="startBtn" class="button" data-phase="ready" aria-label="Comenzar sorteo">
+          <div class="bg"></div>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 342 208" height="208" width="342" class="splash">
+            <path stroke-linecap="round" stroke-width="3" d="M54.1054 99.7837C54.1054 99.7837 40.0984 90.7874 26.6893 97.6362C13.2802 104.485 1.5 97.6362 1.5 97.6362"></path>
+            <path stroke-linecap="round" stroke-width="3" d="M285.273 99.7841C285.273 99.7841 299.28 90.7879 312.689 97.6367C326.098 104.486 340.105 95.4893 340.105 95.4893"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M281.133 64.9917C281.133 64.9917 287.96 49.8089 302.934 48.2295C317.908 46.6501 319.712 36.5272 319.712 36.5272"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M281.133 138.984C281.133 138.984 287.96 154.167 302.934 155.746C317.908 157.326 319.712 167.449 319.712 167.449"></path>
+            <path stroke-linecap="round" stroke-width="3" d="M230.578 57.4476C230.578 57.4476 225.785 41.5051 236.061 30.4998C246.337 19.4945 244.686 12.9998 244.686 12.9998"></path>
+            <path stroke-linecap="round" stroke-width="3" d="M230.578 150.528C230.578 150.528 225.785 166.471 236.061 177.476C246.337 188.481 244.686 194.976 244.686 194.976"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M170.392 57.0278C170.392 57.0278 173.89 42.1322 169.571 29.54C165.252 16.9478 168.751 2.05227 168.751 2.05227"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M170.392 150.948C170.392 150.948 173.89 165.844 169.571 178.436C165.252 191.028 168.751 205.924 168.751 205.924"></path>
+            <path stroke-linecap="round" stroke-width="3" d="M112.609 57.4476C112.609 57.4476 117.401 41.5051 107.125 30.4998C96.8492 19.4945 98.5 12.9998 98.5 12.9998"></path>
+            <path stroke-linecap="round" stroke-width="3" d="M112.609 150.528C112.609 150.528 117.401 166.471 107.125 177.476C96.8492 188.481 98.5 194.976 98.5 194.976"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M62.2941 64.9917C62.2941 64.9917 55.4671 49.8089 40.4932 48.2295C25.5194 46.6501 23.7159 36.5272 23.7159 36.5272"></path>
+            <path stroke-linecap="round" stroke-width="3" stroke-opacity="0.3" d="M62.2941 145.984C62.2941 145.984 55.4671 161.167 40.4932 162.746C25.5194 164.326 23.7159 174.449 23.7159 174.449"></path>
+          </svg>
+          <div class="wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 221 42" height="42" width="221" class="path">
+              <path stroke-linecap="round" stroke-width="3" d="M182.674 2H203C211.837 2 219 9.16344 219 18V24C219 32.8366 211.837 40 203 40H18C9.16345 40 2 32.8366 2 24V18C2 9.16344 9.16344 2 18 2H47.8855"></path>
+            </svg>
+            <div class="outline"></div>
+            <div class="content">
+              <span class="label label-ready">Sortear</span>
+              <span class="label label-mixing">Mezclando...</span>
+              <span class="label label-done">Repetir sorteo</span>
+              <div class="icon"><div></div></div>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <div class="status" id="status" data-tone="warn">
+        <span class="dot"></span>
+        <span id="statusText">Carga nombres para iniciar</span>
+      </div>
+
+      <div class="winner-area">
+        <div class="winner-label">Ganador</div>
+        <div class="winner-display" id="winnerDisplay">Esperando participantes</div>
+      </div>
+
+      <span class="note">Los nombres se mezclan de forma aleatoria con animacion.</span>
+    </div>
+  </main>
+
+  <div class="confetti" id="confetti"></div>
+  <div class="fullscreen-raffle" id="fullRaffle">
+    <div class="full-label" id="fullLabel">Sorteando...</div>
+    <div class="full-name" id="fullName" data-text="Preparando">Preparando</div>
+    <div class="full-actions">
+      <button id="backBtn" class="back-button" aria-label="Volver">←</button>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const fileNameEl = document.getElementById('fileName');
+    const countEl = document.getElementById('count');
+    const namesPreview = document.getElementById('namesPreview');
+    const status = document.getElementById('status');
+    const statusText = document.getElementById('statusText');
+    const winnerDisplay = document.getElementById('winnerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const confettiContainer = document.getElementById('confetti');
+    const fullRaffle = document.getElementById('fullRaffle');
+    const fullName = document.getElementById('fullName');
+    const fullLabel = document.getElementById('fullLabel');
+    const backBtn = document.getElementById('backBtn');
+
+    let names = [];
+    let shuffleTimer = null;
+    let running = false;
+
+    fileInput.addEventListener('change', handleFile);
+    startBtn.addEventListener('click', startRaffle);
+    backBtn.addEventListener('click', exitFullscreen);
+
+    function setStartButtonPhase(phase) {
+      startBtn.dataset.phase = phase;
+      const ariaMap = {
+        ready: 'Comenzar sorteo',
+        mixing: 'Mezclando nombres',
+        done: 'Repetir sorteo'
+      };
+      startBtn.setAttribute('aria-label', ariaMap[phase] || 'Sorteo');
+    }
+
+    function setStatus(message, tone = 'info') {
+      status.dataset.tone = tone;
+      statusText.textContent = message;
+    }
+
+    function renderPreview() {
+      namesPreview.innerHTML = '';
+      if (!names.length) {
+        namesPreview.innerHTML = '<div class="name-chip">Los nombres apareceran aqui</div>';
+        return;
+      }
+
+      const limit = Math.min(10, names.length);
+      for (let i = 0; i < limit; i++) {
+        const chip = document.createElement('div');
+        chip.className = 'name-chip';
+        chip.textContent = names[i];
+        namesPreview.appendChild(chip);
+      }
+
+      if (names.length > limit) {
+        const more = document.createElement('div');
+        more.className = 'name-chip';
+        more.textContent = `+${names.length - limit} mas`;
+        namesPreview.appendChild(more);
+      }
+    }
+
+    async function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      fileNameEl.textContent = file.name;
+      setStatus('Leyendo archivo...', 'info');
+
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheet];
+        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+        const collected = [];
+        rows.forEach(row => {
+          row.forEach(cell => {
+            if (cell === null || cell === undefined) return;
+            if (typeof cell === 'string') {
+              const cleaned = cell.trim();
+              if (cleaned) collected.push(cleaned);
+            } else if (typeof cell === 'number') {
+              collected.push(String(cell));
+            }
+          });
+        });
+
+        names = collected;
+        if (countEl) countEl.textContent = names.length;
+        renderPreview();
+        setStartButtonPhase('ready');
+
+        if (names.length) {
+          setStatus(`${names.length} nombres listos`, 'success');
+          winnerDisplay.textContent = 'Listo para sortear';
+        } else {
+          setStatus('No se encontraron nombres en la hoja', 'warn');
+          winnerDisplay.textContent = 'Sin participantes';
+        }
+      } catch (error) {
+        console.error(error);
+        setStatus('No se pudo leer el archivo', 'warn');
+        winnerDisplay.textContent = 'Reintenta con otro archivo';
+      }
+    }
+
+    function pickRandomName() {
+      if (!names.length) return '---';
+      const index = Math.floor(Math.random() * names.length);
+      return names[index];
+    }
+
+    function flashWinner(text, animation = 'flash') {
+      winnerDisplay.textContent = text;
+      winnerDisplay.classList.remove('flash', 'pop');
+      void winnerDisplay.offsetWidth;
+      winnerDisplay.classList.add(animation);
+      fullName.textContent = text;
+      fullName.dataset.text = text;
+      fullName.classList.remove('flash-win');
+      void fullName.offsetWidth;
+      if (animation === 'pop') {
+        fullName.classList.add('flash-win');
+        setTimeout(() => fullName.classList.remove('flash-win'), 1400);
+      }
+    }
+
+    function startRaffle() {
+      if (!names.length || running) {
+        setStatus('Carga nombres antes de sortear', 'warn');
+        return;
+      }
+
+      running = true;
+      startBtn.disabled = true;
+      setStartButtonPhase('mixing');
+      setStatus('Mezclando nombres...', 'info');
+      document.body.classList.add('running');
+      fullName.textContent = 'Mezclando...';
+      fullName.dataset.text = 'Mezclando...';
+      fullLabel.textContent = 'Sorteando...';
+      fullName.classList.remove('flash-win');
+      backBtn.disabled = true;
+
+      const mixDuration = Math.max(3200, Math.min(7600, names.length * 140));
+
+      shuffleTimer = setInterval(() => {
+        flashWinner(pickRandomName(), 'flash');
+      }, 110);
+
+      setTimeout(() => {
+        clearInterval(shuffleTimer);
+        const winner = pickRandomName();
+        flashWinner(winner, 'pop');
+        fullLabel.textContent = 'Ganador';
+        setStatus('Ganador seleccionado', 'success');
+        startBtn.disabled = false;
+        setStartButtonPhase('done');
+        running = false;
+        backBtn.disabled = false;
+        launchConfetti();
+      }, mixDuration);
+    }
+
+    function exitFullscreen() {
+      document.body.classList.remove('running');
+      fullLabel.textContent = 'Sorteando...';
+      fullName.textContent = 'Preparando';
+      fullName.dataset.text = 'Preparando';
+      fullName.classList.remove('flash-win');
+    }
+
+    function launchConfetti() {
+      confettiContainer.innerHTML = '';
+      const colors = ['#2b8cff', '#f6c344', '#ffe07a', '#ffffff'];
+      const total = 220;
+
+      for (let i = 0; i < total; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetto';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.top = (-15 + Math.random() * 15) + 'vh';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        const delay = Math.random() * 2.5;
+        piece.style.animationDelay = `${delay}s`;
+        piece.style.opacity = 0.6 + Math.random() * 0.4;
+        const size = 8 + Math.random() * 8;
+        piece.style.width = `${size}px`;
+        piece.style.height = `${size * 1.4}px`;
+        const rotateStart = Math.random() * 360;
+        const rotateEnd = rotateStart + (Math.random() * 180 + 180);
+        piece.style.transform = `rotate(${rotateStart}deg)`;
+        piece.style.animationName = 'fall' + i;
+        const duration = 4 + Math.random() * 2.2;
+        piece.style.animationDuration = `${duration}s`;
+        const drift = (Math.random() - 0.5) * 40;
+        const keyframes = `
+          @keyframes fall${i} {
+            0% { transform: translateX(0) translateY(0) rotate(${rotateStart}deg); }
+            100% { transform: translateX(${drift}vw) translateY(110vh) rotate(${rotateEnd}deg); }
+          }
+        `;
+        const styleEl = document.createElement('style');
+        styleEl.textContent = keyframes;
+        document.head.appendChild(styleEl);
+        confettiContainer.appendChild(piece);
+
+        const totalLife = (duration + delay + 1) * 1000;
+        setTimeout(() => piece.remove(), totalLife);
+      }
+    }
+  </script>
+</body>
+</html>
