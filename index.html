@@ -106,7 +106,7 @@
       border-radius: 14px;
       box-shadow: var(--shadow);
       backdrop-filter: blur(8px);
-      z-index: 3;
+      z-index: 7;
       transition: opacity 0.35s ease, filter 0.35s ease;
     }
 
@@ -714,6 +714,21 @@
       padding: 120px 24px 160px;
     }
 
+    .full-logo {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      width: 140px;
+      background: rgba(0,0,0,0.28);
+      border-radius: 12px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+      z-index: 7;
+      pointer-events: none;
+      display: block;
+    }
+
     .full-name {
       font-size: clamp(42px, 7vw, 82px);
       font-weight: 800;
@@ -803,12 +818,18 @@
     }
 
     body.running header,
-    body.running main,
-    body.running .logo {
+    body.running main {
       opacity: 0;
       pointer-events: none;
       filter: blur(4px);
       transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    body.running .logo {
+      opacity: 1;
+      pointer-events: none;
+      filter: none;
+      z-index: 7;
     }
 
     body.running .fullscreen-raffle {
@@ -824,6 +845,7 @@
     @media (max-width: 640px) {
       body { padding: 20px 16px 60px; }
       .logo { width: 120px; }
+      .full-logo { width: 120px; }
       .winner-display { font-size: 32px; }
       .names-preview { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
       .fullscreen-raffle { padding: 90px 16px 140px; }
@@ -914,6 +936,7 @@
 
   <div class="confetti" id="confetti"></div>
   <div class="fullscreen-raffle" id="fullRaffle">
+    <img class="full-logo" src="logoGoberna.png" alt="Logo Goberna">
     <div class="full-label" id="fullLabel">Sorteando...</div>
     <div class="full-name" id="fullName" data-text="Preparando">Preparando</div>
     <div class="full-actions">
